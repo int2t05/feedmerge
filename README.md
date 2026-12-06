@@ -1,22 +1,20 @@
 # FeedMerge
 
-FeedMerge 订阅公开信息源，用 DeepSeek Flash 为当天有更新的各来源各写一句中文摘要，在同一行附原文链接，并用 VitePress 发布。
+FeedMerge 订阅公开信息源，用 DeepSeek Flash 为当天有更新的各来源各写一句中文摘要，在同一行附原文链接，并直接生成纯静态 HTML 站点发布到 GitHub Pages。
 
 ## 运行
 
-在项目目录使用 Python 3.13 和 Node.js 24。
+在项目目录使用 Python 3.13，无需 Node.js 或前端构建框架。
 
 ~~~powershell
 python -m pip install -r requirements.txt
-npm ci
 python -m feedmerge --check-sources
-# 在当前环境注入 DEEPSEEK_API_KEY 后再生成简报。
+# 在当前环境注入 DEEPSEEK_API_KEY 后再生成简报与静态站点。
 python -m feedmerge
-npm run build
-npm run preview
+python -m http.server 8000 -d site/dist
 ~~~
 
-默认汇总北京时间昨天发布的内容。使用 `--date YYYY-MM-DD` 指定日期，`--refresh` 更新已有日期，`--render-only` 单独重建站点。日报 Markdown 在 `site/daily/`，VitePress 产物在 `site/.vitepress/dist/`。测试命令为 `python -m unittest discover -s tests`。
+默认汇总北京时间昨天发布的内容。使用 `--date YYYY-MM-DD` 指定日期，`--refresh` 更新已有日期，`--render-only` 单独重建静态站点。静态产物在 `site/dist/`，设计令牌与样式在 `feedmerge/assets/`。测试命令为 `python -m unittest discover -s tests`。
 
 ## 订阅
 
@@ -33,7 +31,7 @@ npm run preview
 | 知乎 | 待确认作者主页或专栏链接，再验证能返回正文、日期和原文链接的订阅入口。 | 当前清单的两个条目尚未接入。 |
 | 飞书 Wiki、文档和多维表格 | 可通过开放平台查询 Wiki 节点、读取文档或查询表格记录。 | 需要应用或用户的资源读取权限。当前清单中的飞书条目作为参考入口。见[飞书 Wiki API](https://open.feishu.cn/document/server-docs/docs/wiki-v2/wiki-overview)和[多维表格权限说明](https://open.feishu.cn/document/docs/bitable-v1/faq)。 |
 
-采集和 VitePress 构建均可直接在 GitHub Actions 运行，也可在云主机上用定时任务运行同一套命令。当前采集入口无需购买 API 密钥，DeepSeek 摘要按 API 用量计费。
+采集和静态站点生成均可直接在 GitHub Actions 运行，也可在云主机上用定时任务运行同一套命令。当前采集入口无需购买 API 密钥，DeepSeek 摘要按 API 用量计费。
 
 新增可信 RSS 时，为对应条目填写 `url`，把 `adapter` 设为 `rss`、`mode` 设为 `active`，再运行 `--check-sources`。私有订阅地址和访问凭证应留在本机。
 

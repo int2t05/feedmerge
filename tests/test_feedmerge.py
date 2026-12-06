@@ -10,7 +10,7 @@ import requests
 from feedmerge.__main__ import ZONE, read_sources
 from feedmerge.collect import collect, collect_one, make_entry, read_feed
 from feedmerge.digest import summarize
-from feedmerge.site import format_daily
+from feedmerge.site import render, render_daily_html, render_sources_html
 
 
 class FeedMergeTest(unittest.TestCase):
@@ -71,15 +71,45 @@ class FeedMergeTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "引用超出"):
                     summarize([entry])
 
-    def test_markdown_escapes_model_output(self):
-        text = format_daily({
-            "date": "2026-11-27", "collected": 1, "successful_sources": 1, "total_sources": 1,
-            "items": [{"summary": "<script>x</script> [title] {{x}}",
-                       "source": {"name": "甲", "url": "https://example.com/article"}}],
-        })
-        self.assertNotIn("<script>", text)
-        self.assertNotIn("{{", text)
-        self.assertIn("[甲](<https://example.com/article>)", text)
+    def test_html_escapes_model_output_and_blocks_unsafe_url(self):
+        digest = {
+            "date": "2026-11-27", "collected": 2, "successful_sources": 1, "total_sources": 1,
+            "items": [
+                {"summary": "<script>x</script> \"title\" & more",
+                 "source": {"name": "甲", "url": "https://example.com/article"}},
+                {"summary": "危险协议过滤",
+                 "source": {"name": "乙", "url": "javascript:alert(1)"}},
+            ],
+        }
+        html_out = render_daily_html(digest, ["2026-11-27"], {"2026-11-27": digest})
+        self.assertNotIn("<script>x</script>", html_out)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt;", html_out)
+        self.assertIn('href="https://example.com/article"', html_out)
+        self.assertNotIn("javascript:alert(1)", html_out)
+
+    def test_render_writes_static_site_and_archive(self):
+        import tempfile
+        from pathlib import Path
+
+        archive = {
+            "2026-11-27": {
+                "date": "2026-11-27", "collected": 1, "successful_sources": 1, "total_sources": 1,
+                "items": [{"summary": "测试摘要", "source": {"name": "甲", "url": "https://example.com/a"}}],
+                "source_status": {"甲": "成功，1 条可选"},
+            }
+        }
+        sources = [{"name": "甲", "platform": "RSS", "mode": "active", "url": "https://example.com/feed"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            dist_dir = Path(tmp) / "dist"
+            state_path = Path(tmp) / "archive-data.json"
+            render(archive, sources, {}, dist_dir=dist_dir, state_path=state_path)
+            self.assertTrue((dist_dir / "index.html").exists())
+            self.assertTrue((dist_dir / "daily" / "2026-11-27.html").exists())
+            self.assertTrue((dist_dir / "sources.html").exists())
+            self.assertTrue((dist_dir / "assets" / "tokens.css").exists())
+            self.assertTrue((dist_dir / "archive-data.json").exists())
+            self.assertIn("测试摘要", (dist_dir / "index.html").read_text(encoding="utf-8"))
+            self.assertIn("status-badge--ok", render_sources_html(sources, {"甲": "成功，1 条可选"}))
 
     def test_digest_regenerates_only_missing_summary(self):
         entries = [
