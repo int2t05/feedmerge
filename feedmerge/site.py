@@ -221,6 +221,25 @@ def render_daily_html(digest, dates, archive, *, prefix="../", is_home=False):
     pager_html = f'<nav class="pager" aria-label="期次导航">{"".join(pager_parts)}</nav>' if pager_parts else ""
 
     kicker = "最新简报" if is_home else "每日简报"
+    total_src = int(digest.get("total_sources", 0))
+    ok_src = int(digest.get("successful_sources", 0))
+    collected = int(digest.get("collected", 0))
+    right_rail = (
+        '<aside class="right-rail" aria-label="本期概览">'
+        '<section class="rail-card">'
+        '<div class="rail-title">本期数据</div>'
+        '<div class="rail-metrics">'
+        f'<div class="rail-metric"><div class="rail-metric-val">{len(items)}</div><div class="rail-metric-lbl">精选摘要</div></div>'
+        f'<div class="rail-metric"><div class="rail-metric-val">{collected}</div><div class="rail-metric-lbl">入选素材</div></div>'
+        f'<div class="rail-metric"><div class="rail-metric-val">{ok_src}</div><div class="rail-metric-lbl">成功源</div></div>'
+        f'<div class="rail-metric"><div class="rail-metric-val">{total_src}</div><div class="rail-metric-lbl">总订阅源</div></div>'
+        "</div></section>"
+        '<section class="rail-card">'
+        '<div class="rail-title">关于本刊</div>'
+        '<p class="rail-note">按北京时间汇总昨日公开信息源，每个有更新的来源精选一条独立内容，附一句中文摘要与原文直链。</p>'
+        f'<a class="rail-cta" href="{prefix}sources.html">查看订阅来源状态 →</a>'
+        "</section></aside>"
+    )
     body_html = (
         '<div class="page-shell">'
         f"{sidebar_html}"
@@ -231,12 +250,14 @@ def render_daily_html(digest, dates, archive, *, prefix="../", is_home=False):
         '<div class="page-meta">'
         "<span>北京时间</span>"
         '<span class="meta-sep">·</span>'
-        f'<span>入选素材 {int(digest.get("collected", 0))} 条</span>'
+        f"<span>入选素材 {collected} 条</span>"
         '<span class="meta-sep">·</span>'
-        f'<span>成功读取 {int(digest.get("successful_sources", 0))} / {int(digest.get("total_sources", 0))} 个订阅源</span>'
+        f"<span>成功读取 {ok_src} / {total_src} 个订阅源</span>"
         "</div></header>"
         f"{toolbar_html}{list_html}{pager_html}"
-        "</main></div>"
+        "</main>"
+        f"{right_rail}"
+        "</div>"
     )
     page_title = "FeedMerge · 每日简报" if is_home else f"{day} 每日简报 · FeedMerge"
     return _page_shell(
