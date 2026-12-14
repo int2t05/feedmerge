@@ -25,7 +25,7 @@ python -m http.server 8000 -d site/dist
 
 ## 订阅
 
-[sources.json](sources.json) 是原始清单；站点的订阅页按平台分组，显示各来源的状态和最近几期的读取记录。新增来源：填写 `url`，把 `adapter` 设为 `rss`、`mode` 设为 `active`，再运行 `--check-sources`。私有地址和凭证留在本机。
+[sources.json](sources.json) 是原始清单（128 条：121 active / 4 pending / 3 reference）；站点的订阅页按平台分组显示启用来源的状态和最近几期的读取记录。新增来源：填写 `url`，把 `adapter` 设为 `rss`、`mode` 设为 `active`，再运行 `--check-sources`。私有地址和凭证留在本机。
 
 - **X**：读取 FxEmbed RSS，只保留所订阅账号的原帖，不可用时换备用 RSS。
 - **微信公众号**：使用经实测的公开 RSS，保留微信原文链接。
@@ -38,7 +38,7 @@ python -m http.server 8000 -d site/dist
 
 ## 部署
 
-仓库 Pages 的构建来源设为 GitHub Actions，并在 Actions Secrets 配置 `DEEPSEEK_API_KEY`。工作流每天定时汇总昨天：读取线上 `archive-data.json` 合并历史后发布，当天已有日报时复用存档，`--refresh` 才重新采集。摘要生成失败时在部署前停止，线上保持上一版。公开站点只发布简短摘要、原文链接和来源状态。
+仓库 Pages 的构建来源设为 GitHub Actions，并在 Actions Secrets 配置 `DEEPSEEK_API_KEY`。工作流在北京时间 08:13、12:37、19:19 定时运行（push `main` 也触发），汇总昨天：读取线上 `archive-data.json` 合并历史后发布，当天已有日报时复用存档，`--refresh` 才重新采集。摘要生成失败时在部署前停止，线上保持上一版。公开站点只发布简短摘要、原文链接和来源状态。
 
 ## 许可
 

@@ -25,7 +25,7 @@ Output goes to `site/dist/`: home page, `daily/`, `sources.html`, `404.html`, `f
 
 ## Sources
 
-[sources.json](sources.json) is the raw list; the site's Sources page groups sources by platform with their status and recent read history. To add one, fill in `url`, set `adapter` to `rss` and `mode` to `active`, then run `--check-sources`. Keep private URLs and credentials local.
+[sources.json](sources.json) is the raw list (128 entries: 121 active, 4 pending, 3 reference); the site's Sources page groups active sources by platform with their status and recent read history. To add one, fill in `url`, set `adapter` to `rss` and `mode` to `active`, then run `--check-sources`. Keep private URLs and credentials local.
 
 - **X**: reads FxEmbed RSS and keeps only original posts from subscribed accounts, with a fallback RSS when unavailable.
 - **WeChat Official Accounts**: verified public RSS feeds, original WeChat article links preserved.
@@ -38,7 +38,7 @@ Collection needs no paid API key; DeepSeek summaries are billed by usage. Accoun
 
 ## Deployment
 
-Set Pages to build from GitHub Actions and add `DEEPSEEK_API_KEY` under Actions Secrets. The workflow summarizes yesterday on a daily schedule: it merges history from the published `archive-data.json` and deploys, reusing an existing digest for the day unless `--refresh` is given. If summarization fails, deployment stops and the live site stays at its previous version. The public site only publishes short summaries, original links and source status.
+Set Pages to build from GitHub Actions and add `DEEPSEEK_API_KEY` under Actions Secrets. The workflow runs at 08:13, 12:37 and 19:19 Beijing time (and on pushes to `main`), summarizes yesterday, merges history from the published `archive-data.json` and deploys, reusing an existing digest for the day unless `--refresh` is given. If summarization fails, deployment stops and the live site stays at its previous version. The public site only publishes short summaries, original links and source status.
 
 ## License
 
