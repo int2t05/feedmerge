@@ -1,4 +1,4 @@
-"""选择日期、采集公开来源并生成每日 Markdown。"""
+"""选择日期、采集公开来源，生成每日简报并渲染静态站点。"""
 
 import argparse
 import json
@@ -9,7 +9,7 @@ import requests
 
 from .collect import READERS, collect
 from .digest import make_digest
-from .site import ROOT, load_archive, render
+from .site import ROOT, SITE_URL, load_archive, render
 
 
 ZONE = ZoneInfo("Asia/Shanghai")
@@ -36,6 +36,7 @@ def main():
     parser.add_argument("--render-only", action="store_true", help="仅从现有存档生成站点")
     parser.add_argument("--refresh", action="store_true", help="重新生成指定日期")
     parser.add_argument("--check-sources", action="store_true", help="检查来源和日期命中，不调用 DeepSeek")
+    parser.add_argument("--site-url", default=SITE_URL, help="站点根地址，用于订阅源、站点地图和规范链接")
     args = parser.parse_args()
     day = args.date or datetime.now(ZONE).date() - timedelta(days=1)
 
@@ -58,7 +59,7 @@ def main():
             if entries or day.isoformat() not in archive:
                 archive[day.isoformat()] = make_digest(day, entries, status)
             print(f"{day}: {len(entries)} 条用于摘要")
-        render(archive, sources, status)
+        render(archive, sources, status, site_url=args.site_url)
         return 0
     except (requests.RequestException, RuntimeError, ValueError, TypeError, KeyError, IndexError) as error:
         reason = type(error).__name__ if isinstance(error, requests.RequestException) else str(error)

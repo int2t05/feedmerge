@@ -20,11 +20,11 @@ python -m feedmerge
 python -m http.server 8000 -d site/dist
 ~~~
 
-默认汇总北京时间昨天发布的内容。使用 `--date YYYY-MM-DD` 指定日期，`--refresh` 更新已有日期，`--render-only` 单独重建静态站点。静态产物在 `site/dist/`，设计令牌与样式在 `feedmerge/assets/`。测试命令为 `python -m unittest discover -s tests`。
+默认汇总北京时间昨天发布的内容。使用 `--date YYYY-MM-DD` 指定日期，`--refresh` 更新已有日期，`--render-only` 单独重建静态站点，`--site-url` 指定站点根地址（用于订阅源、站点地图和规范链接，默认是 GitHub Pages 地址）。静态产物在 `site/dist/`：首页、`daily/YYYY-MM-DD.html`、`sources.html`、`404.html`、`feed.xml`（每期一个 RSS 条目）、`sitemap.xml`、`robots.txt` 和 `archive-data.json`。页面模板在 `feedmerge/pages.py`，订阅与检索文件在 `feedmerge/feeds.py`，设计令牌与样式在 `feedmerge/assets/`。测试命令为 `python -m unittest discover -s tests`。
 
 ## 订阅
 
-[sources.json](sources.json) 保存原始清单。站点的订阅页显示自动采集、参考资料和待接入状态。已核验的 RSS/Atom、公开播客节目页和即刻话题使用轻量适配器。暂无可靠地址或权限的条目保留在清单。播客摘要基于节目简介。
+[sources.json](sources.json) 保存原始清单。站点的订阅页按平台分组，显示自动采集、参考资料和待接入状态，以及每个来源在最近几期的读取记录。已核验的 RSS/Atom、公开播客节目页和即刻话题使用轻量适配器。暂无可靠地址或权限的条目保留在清单。播客摘要基于节目简介。
 
 同一作者在其他平台有公开入口时，订阅清单会标明采集平台。
 
@@ -51,7 +51,7 @@ python -m http.server 8000 -d site/dist
 
 将仓库 Pages 的构建来源设为 GitHub Actions，在仓库 Actions Secrets 配置 `DEEPSEEK_API_KEY`。工作流每天在固定低峰时段自动汇总昨天，当天已有日报时复用存档，支持手动触发。首次部署由主分支推送触发。
 
-每次部署从已发布站点读取 `archive-data.json`，合并历史摘要后构建整站。当天已存在的日报默认复用，指定 `--refresh` 才重新采集。摘要生成失败时工作流在部署前停止，上一版站点仍可访问。公开站点仅发布简短摘要、原文链接和来源状态。
+每次部署从已发布站点读取 `archive-data.json`，合并历史摘要后构建整站。当天已存在的日报默认复用，指定 `--refresh` 才重新采集。摘要生成失败时工作流在部署前停止，上一版站点仍可访问。公开站点仅发布简短摘要、原文链接和来源状态。工作流把 Pages 地址传给 `--site-url`，因此 `feed.xml` 内是绝对链接，可直接在任意 RSS 阅读器订阅。
 
 ## 许可
 

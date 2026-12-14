@@ -45,10 +45,11 @@ jobs:
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           HISTORY_URL: ${{ steps.pages.outputs.base_url }}/archive-data.json
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
           DIGEST_DATE: ${{ inputs.date }}
           REFRESH: ${{ inputs.refresh }}
         run: |
-          args=(--history-url "$HISTORY_URL")
+          args=(--history-url "$HISTORY_URL" --site-url "$SITE_URL")
           if [[ -n "$DIGEST_DATE" ]]; then args+=(--date "$DIGEST_DATE"); fi
           if [[ "$REFRESH" == 'true' ]]; then args+=(--refresh); fi
           python -m feedmerge "${args[@]}"

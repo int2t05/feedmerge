@@ -25,8 +25,9 @@ By default, FeedMerge summarizes items published yesterday in Asia/Shanghai time
 - `--date YYYY-MM-DD`: generate digest for a specific date
 - `--refresh`: re-fetch and overwrite an existing date
 - `--render-only`: rebuild the static HTML site without re-running LLM summarization
+- `--site-url URL`: site root used in the RSS feed, sitemap, and canonical links (defaults to the GitHub Pages URL)
 
-Static output is written to `site/dist/`, and design tokens/assets live in `feedmerge/assets/`. Run tests with:
+Static output is written to `site/dist/`: the home page, `daily/YYYY-MM-DD.html`, `sources.html`, `404.html`, `feed.xml` (one RSS item per issue), `sitemap.xml`, `robots.txt`, and `archive-data.json`. Page templates live in `feedmerge/pages.py`, syndication files in `feedmerge/feeds.py`, and design tokens/assets in `feedmerge/assets/`. Run tests with:
 
 ```powershell
 python -m unittest discover -s tests
@@ -34,7 +35,7 @@ python -m unittest discover -s tests
 
 ## Sources
 
-[sources.json](sources.json) stores the source list. The site's Sources page shows auto-collected, reference, and pending entries. Verified RSS/Atom feeds, public podcast episode pages, and Jike topics use lightweight adapters. Podcast summaries are generated from episode descriptions.
+[sources.json](sources.json) stores the source list. The site's Sources page groups entries by platform and shows auto-collected, reference, and pending status together with each source's read history over the latest issues. Verified RSS/Atom feeds, public podcast episode pages, and Jike topics use lightweight adapters. Podcast summaries are generated from episode descriptions.
 
 | Platform | Collection Method | Access & Notes |
 | --- | --- | --- |
@@ -52,6 +53,8 @@ To add a verified RSS source, fill in `url`, set `adapter` to `rss` and `mode` t
 1. Set **Settings -> Pages -> Source** to **GitHub Actions**.
 2. Add `DEEPSEEK_API_KEY` under **Settings -> Secrets and variables -> Actions**.
 3. The scheduled workflow runs daily via GitHub Actions, reads `archive-data.json` from the live site to merge history, and publishes `site/dist/`. If digest generation fails, deployment stops before overwriting the live site.
+
+The workflow passes the Pages base URL to `--site-url`, so `feed.xml` carries absolute links and can be subscribed to in any RSS reader.
 
 ## License
 
