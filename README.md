@@ -6,55 +6,39 @@ English | [简体中文](README.zh-CN.md)
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
 
-FeedMerge subscribes to public RSS/Atom feeds, podcast pages, and columns, generates a concise one-line summary with DeepSeek Flash for each updated source, attaches the original link, and renders pure static HTML directly for GitHub Pages — zero Node.js or frontend build frameworks.
+FeedMerge subscribes to public sources, writes a one-line Chinese summary with DeepSeek Flash for each source updated that day, attaches the original link, and publishes a pure static site to GitHub Pages.
 
-## Quick Start
+## Run
 
-Requires Python 3.13. No Node.js or frontend bundler is needed.
+Requires Python 3.13. No Node.js.
 
-```powershell
+~~~powershell
 python -m pip install -r requirements.txt
-python -m feedmerge --check-sources
-# Inject DEEPSEEK_API_KEY in the current environment before generating digests
-python -m feedmerge
+python -m feedmerge --check-sources   # check sources only, no DeepSeek calls
+python -m feedmerge                   # needs DEEPSEEK_API_KEY in the environment
 python -m http.server 8000 -d site/dist
-```
+~~~
 
-By default, FeedMerge summarizes items published yesterday in Asia/Shanghai time (`UTC+8`).
+By default it summarizes items published yesterday in Beijing time. Common options: `--date` picks a date, `--refresh` re-collects an existing one, `--render-only` only rebuilds the site, `--history-url` reads history from the published archive, `--site-url` sets the site root. Tests: `python -m unittest discover -s tests`.
 
-- `--date YYYY-MM-DD`: generate digest for a specific date
-- `--refresh`: re-fetch and overwrite an existing date
-- `--render-only`: rebuild the static HTML site without re-running LLM summarization
-- `--site-url URL`: site root used in the RSS feed, sitemap, and canonical links (defaults to the GitHub Pages URL)
-
-Static output is written to `site/dist/`: the home page, `daily/YYYY-MM-DD.html`, `sources.html`, `404.html`, `feed.xml` (one RSS item per issue), `sitemap.xml`, `robots.txt`, and `archive-data.json`. Page templates live in `feedmerge/pages.py`, syndication files in `feedmerge/feeds.py`, and design tokens/assets in `feedmerge/assets/`. Run tests with:
-
-```powershell
-python -m unittest discover -s tests
-```
+Output goes to `site/dist/`: home page, `daily/`, `sources.html`, `404.html`, `feed.xml` (one RSS item per issue), `sitemap.xml`, `robots.txt`, `archive-data.json`. Code layout: `collect.py` collects, `digest.py` summarizes, `pages.py` renders pages, `feeds.py` writes syndication and search files, `site.py` orchestrates.
 
 ## Sources
 
-[sources.json](sources.json) stores the source list. The site's Sources page groups entries by platform and shows auto-collected, reference, and pending status together with each source's read history over the latest issues. Verified RSS/Atom feeds, public podcast episode pages, and Jike topics use lightweight adapters. Podcast summaries are generated from episode descriptions.
+[sources.json](sources.json) is the raw list; the site's Sources page groups sources by platform with their status and recent read history. To add one, fill in `url`, set `adapter` to `rss` and `mode` to `active`, then run `--check-sources`. Keep private URLs and credentials local.
 
-| Platform | Collection Method | Access & Notes |
-| --- | --- | --- |
-| X | Reads FxEmbed RSS and keeps original posts from subscribed accounts, with fallback RSS when unavailable. | Public endpoints require no API key; availability depends on third-party mirrors. |
-| WeChat Official Accounts | Uses verified public RSS feeds while preserving original WeChat article links. | Included accounts work out of the box; new accounts require a valid feed URL. |
-| Jike / Xiaoyuzhou | Parses public share pages for original posts or free episode descriptions. | No extra service required. |
-| Independent Blogs / Columns | Prefers RSS/Atom; also supports public column scraping. | Zero extra services; parser updates needed only if upstream HTML changes. |
-| Zhihu | Pending verified author/column endpoints returning body, date, and canonical URL. | Currently listed as pending in `sources.json`. |
-| Feishu Wiki / Docs / Bitable | Queryable via Feishu Open Platform APIs with app/user permissions. | Listed as reference entries in `sources.json`. |
+- **X**: reads FxEmbed RSS and keeps only original posts from subscribed accounts, with a fallback RSS when unavailable.
+- **WeChat Official Accounts**: verified public RSS feeds, original WeChat article links preserved.
+- **Jike / Xiaoyuzhou**: public share pages for original posts or free episode descriptions.
+- **Independent blogs / columns**: RSS/Atom first; full text for 产品沉思录 and 陀螺科技, list summaries for Tencent Cloud.
+- **Zhihu**: pending an endpoint that returns body, date and canonical URL.
+- **Feishu**: needs Open Platform read permission; listed as reference entries.
 
-To add a verified RSS source, fill in `url`, set `adapter` to `rss` and `mode` to `active`, then run `python -m feedmerge --check-sources`. Keep private feed URLs and credentials local.
+Collection needs no paid API key; DeepSeek summaries are billed by usage. Accounts without a public feed can be turned into RSS with [self-hosted WeRSS](https://github.com/rachelos/we-mp-rss/blob/main/README.zh-CN.md) (requires WeChat QR authorization) or [今天看啥](https://www.jintiankansha.me/help/start); neither is integrated yet.
 
-## GitHub Pages Deployment
+## Deployment
 
-1. Set **Settings -> Pages -> Source** to **GitHub Actions**.
-2. Add `DEEPSEEK_API_KEY` under **Settings -> Secrets and variables -> Actions**.
-3. The scheduled workflow runs daily via GitHub Actions, reads `archive-data.json` from the live site to merge history, and publishes `site/dist/`. If digest generation fails, deployment stops before overwriting the live site.
-
-The workflow passes the Pages base URL to `--site-url`, so `feed.xml` carries absolute links and can be subscribed to in any RSS reader.
+Set Pages to build from GitHub Actions and add `DEEPSEEK_API_KEY` under Actions Secrets. The workflow summarizes yesterday on a daily schedule: it merges history from the published `archive-data.json` and deploys, reusing an existing digest for the day unless `--refresh` is given. If summarization fails, deployment stops and the live site stays at its previous version. The public site only publishes short summaries, original links and source status.
 
 ## License
 
