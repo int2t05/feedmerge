@@ -125,4 +125,47 @@
     event.preventDefault();
     input.focus();
   });
+
+  /* 左右栏拖拽拉升宽度（双击恢复默认） */
+  const setupRailResize = (rail, cssVar, storageKey, defaultWidth, isLeft) => {
+    if (!rail) return;
+    const root = document.documentElement;
+    try {
+      const saved = Number(localStorage.getItem(storageKey) || '');
+      if (saved >= 140 && saved <= 380) root.style.setProperty(cssVar, `${saved}px`);
+    } catch { /* ignore */ }
+    const handle = document.createElement('div');
+    handle.className = 'rail-resizer';
+    handle.title = '拖动调整侧栏宽度（双击恢复默认）';
+    rail.appendChild(handle);
+    handle.addEventListener('dblclick', () => {
+      root.style.setProperty(cssVar, `${defaultWidth}px`);
+      try { localStorage.setItem(storageKey, String(defaultWidth)); } catch { /* ignore */ }
+    });
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const startX = e.clientX;
+      const startW = rail.getBoundingClientRect().width;
+      handle.classList.add('is-resizing');
+      document.body.classList.add('is-resizing-rail');
+      const onMove = (ev) => {
+        const delta = isLeft ? (ev.clientX - startX) : (startX - ev.clientX);
+        const next = Math.round(Math.min(380, Math.max(140, startW + delta)));
+        root.style.setProperty(cssVar, `${next}px`);
+      };
+      const onUp = () => {
+        handle.classList.remove('is-resizing');
+        document.body.classList.remove('is-resizing-rail');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        const current = Math.round(rail.getBoundingClientRect().width);
+        try { localStorage.setItem(storageKey, String(current)); } catch { /* ignore */ }
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+  };
+  setupRailResize(document.querySelector('.archive-sidebar'), '--rail-left', 'fm-rail-left', 184, true);
+  setupRailResize(document.querySelector('.right-rail'), '--rail-right', 'fm-rail-right', 210, false);
 })();
