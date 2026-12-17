@@ -96,6 +96,25 @@ class FeedMergeTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "引用超出"):
                     summarize([entry])
 
+    def test_custom_openai_endpoint_and_model_from_env(self):
+        entry = make_entry("甲", "https://example.com/article", "标题", "概要", "2026-11-27T12:00:00+08:00")
+        response = Mock(status_code=200)
+        response.json.return_value = {"choices": [{"finish_reason": "stop", "message": {
+            "content": json.dumps({"items": [{"summary": "自定义网关摘要。", "id": 1}]})
+        }}]}
+        env = {
+            "OPENAI_API_KEY": "custom-key",
+            "OPENAI_BASE_URL": "https://gateway.example/v1/",
+            "OPENAI_MODEL": "volcengine/deepseek-v4.1-flash",
+        }
+        with patch.dict("os.environ", env, clear=False):
+            with patch("feedmerge.digest.requests.post", return_value=response) as post_mock:
+                result = summarize([entry])
+        self.assertEqual(result[0]["summary"], "自定义网关摘要。")
+        self.assertEqual(post_mock.call_args.args[0], "https://gateway.example/v1/chat/completions")
+        self.assertEqual(post_mock.call_args.kwargs["headers"]["Authorization"], "Bearer custom-key")
+        self.assertEqual(post_mock.call_args.kwargs["json"]["model"], "volcengine/deepseek-v4.1-flash")
+
     def test_html_escapes_model_output_and_blocks_unsafe_url(self):
         digest = {
             "date": "2026-11-27", "collected": 2, "successful_sources": 1, "total_sources": 1,

@@ -9,8 +9,24 @@ from itertools import batched
 import requests
 
 
-ENDPOINT = "https://api.deepseek.com/chat/completions"
-MODEL = "deepseek-flash"
+DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
+DEFAULT_MODEL = "deepseek-flash"
+
+
+def _resolve_endpoint_and_model():
+    """从环境变量解析 OpenAI 兼容端点与模型，未配置时回退默认值。"""
+    base_url = (os.environ.get("OPENAI_BASE_URL") or DEFAULT_BASE_URL).strip().rstrip("/")
+    endpoint = base_url if base_url.endswith("/chat/completions") else f"{base_url}/chat/completions"
+    model = (os.environ.get("OPENAI_MODEL") or DEFAULT_MODEL).strip()
+    return endpoint, model
+
+
+def _resolve_api_key():
+    """读取 LLM API Key（优先 OPENAI_API_KEY，兼容旧 DEEPSEEK_API_KEY）。"""
+    key = (os.environ.get("OPENAI_API_KEY") or os.environ.get("DEEPSEEK_API_KEY") or "").strip()
+    if not key:
+        raise RuntimeError("缺少 OPENAI_API_KEY 或 DEEPSEEK_API_KEY")
+    return key
 
 SYSTEM = (
     "你编辑中文日报。article_list 中每条来自一个不同的信息源，为每条各写一句简洁中文摘要。"
@@ -26,15 +42,16 @@ SYSTEM = (
 
 def summarize_batch(entries, key):
     """为单批来源生成摘要并校验每条引用。"""
+    endpoint, model = _resolve_endpoint_and_model()
     article_list = [
         {"id": index, "source": entry.source, "title": entry.title, "text": entry.excerpt}
         for index, entry in enumerate(entries, 1)
     ]
     response = requests.post(
-        ENDPOINT,
+        endpoint,
         headers={"Authorization": f"Bearer {key}"},
         json={
-            "model": MODEL,
+            "model": model,
             "thinking": {"type": "disabled"},
             "response_format": {"type": "json_object"},
             "max_tokens": 512 + 128 * len(article_list),
@@ -67,16 +84,14 @@ def summarize_batch(entries, key):
             raise ValueError("摘要引用超出已采集来源范围")
         summaries[index] = summary
     usage = payload.get("usage", {})
-    print(f'Model {MODEL}, {usage.get("prompt_tokens", 0)} input tokens, '
+    print(f'Model {model}, {usage.get("prompt_tokens", 0)} input tokens, '
           f'{usage.get("completion_tokens", 0)} output tokens')
     return summaries
 
 
 def summarize(entries):
     """并发处理小批次，对未得到有效摘要的来源单独补跑。"""
-    key = os.environ.get("DEEPSEEK_API_KEY")
-    if not key:
-        raise RuntimeError("缺少 DEEPSEEK_API_KEY")
+    key = _resolve_api_key()
 
     def generate(batch):
         try:
