@@ -1,0 +1,55 @@
+name: LLM Endpoint Check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/llm-check.yml'
+
+permissions: {}
+
+jobs:
+  check-llm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check OpenAI-compatible LLM endpoint
+        env:
+          API_KEY: ${{ secrets.OPENAI_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          BASE_URL: ${{ secrets.OPENAI_BASE_URL }}
+          MODEL: ${{ secrets.OPENAI_MODEL }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+
+          key = os.environ.get("API_KEY", "").strip()
+          base = (os.environ.get("BASE_URL") or "https://api.deepseek.com/v1").strip().rstrip("/")
+          model = (os.environ.get("MODEL") or "deepseek-flash").strip()
+          if not key:
+              sys.exit("Missing OPENAI_API_KEY / DEEPSEEK_API_KEY")
+
+          url = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
+          body = json.dumps({
+              "model": model,
+              "thinking": {"type": "disabled"},
+              "response_format": {"type": "json_object"},
+              "messages": [
+                  {"role": "system", "content": 'Return JSON {"ok": true}'},
+                  {"role": "user", "content": "ping"},
+              ],
+              "max_tokens": 32,
+          }).encode()
+          req = urllib.request.Request(
+              url,
+              data=body,
+              headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  data = json.loads(resp.read().decode())
+                  choice = data["choices"][0]
+                  print(f"OK url={url} model={model} finish={choice.get('finish_reason')}")
+          except urllib.error.HTTPError as e:
+              sys.exit(f"HTTP {e.code} url={url} body={e.read().decode(errors='replace')[:300]}")
+          PY
