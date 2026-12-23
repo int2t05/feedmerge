@@ -11,6 +11,7 @@ import requests
 
 DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
 DEFAULT_MODEL = "deepseek-flash"
+MAX_SUMMARY_CHARS = 220
 
 
 def _resolve_endpoint_and_model():
@@ -78,8 +79,8 @@ def summarize_batch(entries, key):
             raise ValueError("摘要格式无效")
         summary = " ".join(point["summary"].split())
         index = point.get("id")
-        if not 1 <= len(summary) <= 110:
-            raise ValueError("摘要长度无效")
+        if not 1 <= len(summary) <= MAX_SUMMARY_CHARS:
+            raise ValueError(f"摘要长度无效（{len(summary)} 字）")
         if type(index) is not int or not 1 <= index <= len(entries) or index in summaries:
             raise ValueError("摘要引用超出已采集来源范围")
         summaries[index] = summary
@@ -104,9 +105,17 @@ def summarize(entries):
         for index, entry in enumerate(batch, 1):
             summary = summaries.get(index)
             if summary is None:
-                summary = summarize_batch((entry,), key).get(1)
+                last_error = None
+                for _ in range(2):
+                    try:
+                        summary = summarize_batch((entry,), key).get(1)
+                    except (ValueError, TypeError, KeyError, IndexError) as exc:
+                        last_error = exc
+                        continue
+                    if summary is not None:
+                        break
                 if summary is None:
-                    raise ValueError("DeepSeek 单条补跑仍缺少摘要")
+                    raise last_error or ValueError("DeepSeek 单条补跑仍缺少摘要")
             points.append({"summary": summary, "source": {"name": entry.source, "url": entry.url}})
         return points
 

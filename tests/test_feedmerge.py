@@ -115,6 +115,28 @@ class FeedMergeTest(unittest.TestCase):
         self.assertEqual(post_mock.call_args.kwargs["headers"]["Authorization"], "Bearer custom-key")
         self.assertEqual(post_mock.call_args.kwargs["json"]["model"], "volcengine/deepseek-v4.1-flash")
 
+    def test_long_summary_with_english_terms_accepted(self):
+        entry = make_entry("甲", "https://example.com/article", "标题", "概要", "2026-11-27T12:00:00+08:00")
+        long_summary = "OpenAI 发布 Skydive 与 GPT-6.1 Terra，支持实时语音接管电脑操作。" + "A" * 100
+        self.assertGreater(len(long_summary), 110)
+        response = Mock(status_code=200)
+        response.json.return_value = {"choices": [{"finish_reason": "stop", "message": {
+            "content": json.dumps({"items": [{"summary": long_summary, "id": 1}]})
+        }}]}
+        with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "fake-test-key"}):
+            with patch("feedmerge.digest.requests.post", return_value=response):
+                result = summarize([entry])
+        self.assertEqual(result[0]["summary"], long_summary)
+
+    def test_single_item_retry_recovers_from_invalid_length(self):
+        entry = make_entry("甲", "https://example.com/article", "标题", "概要", "2026-11-27T12:00:00+08:00")
+        side_effects = [ValueError("摘要长度无效（260 字）"), ValueError("摘要长度无效（240 字）"), {1: "精简后的有效摘要。"}]
+        with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "fake-test-key"}):
+            with patch("feedmerge.digest.summarize_batch", side_effect=side_effects) as mock:
+                result = summarize([entry])
+        self.assertEqual(result[0]["summary"], "精简后的有效摘要。")
+        self.assertEqual(mock.call_count, 3)
+
     def test_html_escapes_model_output_and_blocks_unsafe_url(self):
         digest = {
             "date": "2026-11-27", "collected": 2, "successful_sources": 1, "total_sources": 1,
