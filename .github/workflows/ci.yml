@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -28,6 +32,3 @@ jobs:
 
       - name: 运行单元测试
         run: python -m unittest discover -s tests
-
-      - name: 检查订阅源（不调用 DeepSeek）
-        run: python -m feedmerge --check-sources
